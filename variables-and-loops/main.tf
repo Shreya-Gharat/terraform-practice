@@ -29,3 +29,25 @@ locals {
     Tier        = local.tier
   })
 }
+
+resource "aws_s3_bucket" "scratch" {
+  count  = var.scratch_bucket_count
+  bucket = "${local.name_prefix}-scratch-${count.index}-${random_id.suffix.hex}"
+  tags   = local.tags
+}
+
+resource "aws_s3_bucket" "audit" {
+  count  = var.environment == "prod" ? 1 : 0
+  bucket = "${local.name_prefix}-audit-${random_id.suffix.hex}"
+  tags   = local.tags
+}
+
+resource "aws_s3_bucket" "named" {
+  for_each = var.buckets
+  bucket   = "${local.name_prefix}-${each.key}-${random_id.suffix.hex}"
+
+  tags = merge(local.tags, {
+    Purpose  = each.value.purpose
+    KeepDays = tostring(each.value.keep_days)
+  })
+}
