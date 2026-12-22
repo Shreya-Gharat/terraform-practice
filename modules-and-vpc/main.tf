@@ -77,9 +77,42 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
+resource "aws_key_pair" "main" {
+  key_name   = "${var.project}-key"
+  public_key = file(pathexpand(var.public_key_path))
+  tags       = local.tags
+}
 
+resource "aws_security_group" "ssh" {
+  name_prefix = "${var.project}-ssh-"
+  description = "Allow SSH from my IP"
+  vpc_id      = aws_vpc.main.id
 
+  ingress {
+    description = "SSH from my IP"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.ssh_cidr]
+  }
 
+  egress {
+    description = "All outbound"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
+  tags = merge(local.tags, { Name = "${var.project}-ssh-sg" })
+}
 
-
+module "web_server" {
+  source             = "./modules/ec2-instance"
+  name               = "${var.project}-web"
+  ami_id             = var.ami_id
+  subnet_id          = aws_subnet.public.id
+  security_group_ids = [aws_security_group.ssh.id]
+  key_name           = aws_key_pair.main.key_name
+  tags               = local.tags
+}
