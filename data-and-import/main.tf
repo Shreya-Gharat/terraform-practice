@@ -28,23 +28,23 @@ data "aws_vpc" "default" {
 
 data "aws_ami" "al2023" {
   most_recent = true
-  owners = [ "amazon" ]
+  owners      = ["amazon"]
 
   filter {
-    name = "name"
-    values = [ "al2023-ami-2023.*-x86_64" ]
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
   }
 
   filter {
-    name = "architecture"
-    values = [ "x86_64" ]
+    name   = "architecture"
+    values = ["x86_64"]
   }
 }
 
 resource "aws_security_group" "from_data" {
   name_prefix = "tf-data-demo-"
   description = "Security group in the default VPC, found with a data source"
-  vpc_id = data.aws_vpc.default.id
+  vpc_id      = data.aws_vpc.default.id
 
   tags = {
     Name = "tf-data-demo"
@@ -59,7 +59,13 @@ resource "terraform_data" "provisioner-demo" {
 
 
 
+resource "aws_s3_bucket" "imported" {
+  bucket = "tf-import-demo-12345"
 
+  tags = {
+    Owner = "manual"
+  }
+}
 
 
 
